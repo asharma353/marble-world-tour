@@ -3,512 +3,250 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Medieval World Tour</title>
+  <title>Medieval Worlds — Splat Gallery</title>
+  <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
   <style>
-    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Cormorant Garamond',serif}
+    #canvas{display:block;width:100vw;height:100vh;cursor:grab}
+    #canvas.grabbing{cursor:grabbing}
 
-    #canvas { display: block; width: 100vw; height: 100vh; }
+    /* loading */
+    #loading-screen{position:fixed;inset:0;z-index:1000;background:#080808;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;font-family:'Cinzel',serif;color:#c8b88a;transition:opacity .8s ease}
+    #loading-screen.hidden{opacity:0;pointer-events:none}
+    #loading-screen h1{font-size:2.4rem;letter-spacing:.18em;margin-bottom:.4rem;font-weight:700}
+    #loading-screen .subtitle{font-size:1.1rem;color:#887b5e;font-style:italic;margin-bottom:2.5rem}
+    .progress-track{width:280px;height:2px;background:#1a1a1a;border-radius:2px;overflow:hidden}
+    .progress-fill{height:100%;background:#c8b88a;width:0%;transition:width .25s ease}
+    #load-label{margin-top:1rem;font-size:.95rem;color:#666}
 
-    /* ── Loading Screen ─────────────────────────────── */
-    #loading-screen {
-      position: fixed; inset: 0; z-index: 1000;
-      background: #080808;
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      font-family: 'Cinzel', serif; color: #c8b88a;
-      transition: opacity 0.8s ease;
-    }
-    #loading-screen.hidden { opacity: 0; pointer-events: none; }
-    #loading-screen h1 {
-      font-size: 2.4rem; letter-spacing: 0.18em;
-      margin-bottom: 0.5rem; font-weight: 700;
-    }
-    #loading-screen .subtitle {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 1.1rem; color: #887b5e;
-      font-style: italic; margin-bottom: 2.5rem;
-    }
-    .progress-track {
-      width: 280px; height: 2px;
-      background: #1a1a1a; border-radius: 2px; overflow: hidden;
-    }
-    .progress-fill {
-      height: 100%; background: #c8b88a;
-      width: 0%; transition: width 0.25s ease;
-    }
-    #load-label {
-      margin-top: 1rem; font-family: 'Cormorant Garamond', serif;
-      font-size: 0.9rem; color: #555;
-    }
+    /* hud */
+    #hud{position:fixed;top:26px;left:30px;z-index:10;pointer-events:none}
+    #brand{font-family:'Cinzel',serif;color:#c8b88a;font-size:1.05rem;letter-spacing:.16em;font-weight:700;
+      text-shadow:0 2px 14px rgba(0,0,0,.8)}
+    #world-name{font-family:'Cinzel',serif;color:#fff;font-size:2rem;margin-top:6px;letter-spacing:.04em;
+      text-shadow:0 2px 20px rgba(0,0,0,.9);min-height:2.4rem}
+    #world-sub{color:#c8b88a;font-style:italic;font-size:1rem;opacity:.85;text-shadow:0 2px 10px #000}
 
-    /* ── Controls ────────────────────────────────────── */
-    #controls {
-      position: fixed; bottom: 28px; left: 50%;
-      transform: translateX(-50%);
-      display: flex; gap: 10px; align-items: center;
-      z-index: 10;
-    }
-    #controls button {
-      padding: 10px 26px; font-size: 0.85rem;
-      font-family: 'Cinzel', serif; letter-spacing: 0.1em;
-      border: 1px solid rgba(200,184,138,0.5);
-      background: rgba(0,0,0,0.55); color: #c8b88a;
-      cursor: pointer; border-radius: 3px;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      transition: all 0.25s;
-    }
-    #controls button:hover:not(:disabled) {
-      background: rgba(200,184,138,0.12);
-      border-color: #c8b88a;
-    }
-    #controls button:disabled { opacity: 0.35; cursor: default; }
-    #status-text {
-      color: #666; font-size: 0.85rem;
-      font-family: 'Cormorant Garamond', serif;
-      min-width: 140px; text-align: center;
-    }
+    /* bottom bar */
+    #bar{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:10;display:flex;flex-direction:column;
+      align-items:center;gap:14px;max-width:94vw}
+    #pills{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+    .pill{font-family:'Cinzel',serif;font-size:.72rem;letter-spacing:.08em;padding:8px 16px;border-radius:999px;
+      border:1px solid rgba(200,184,138,.4);background:rgba(0,0,0,.5);color:#c8b88a;cursor:pointer;
+      backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:all .2s;white-space:nowrap}
+    .pill:hover{border-color:#c8b88a;background:rgba(200,184,138,.14)}
+    .pill.active{background:#c8b88a;color:#1a140a;border-color:#c8b88a}
+    #actions{display:flex;gap:10px;align-items:center}
+    #actions button{font-family:'Cinzel',serif;font-size:.78rem;letter-spacing:.08em;padding:9px 22px;border-radius:3px;
+      border:1px solid rgba(200,184,138,.5);background:rgba(0,0,0,.55);color:#c8b88a;cursor:pointer;
+      backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:all .25s}
+    #actions button:hover:not(:disabled){background:rgba(200,184,138,.12);border-color:#c8b88a}
+    #actions button:disabled{opacity:.35;cursor:default}
+    #hint{font-size:.85rem;color:#7a7059;font-style:italic}
+    .rec-dot{display:inline-block;width:7px;height:7px;background:#d42;border-radius:50%;margin-right:7px;
+      vertical-align:middle;animation:blink 1s ease infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
 
-    /* ── Recording indicator ─────────────────────────── */
-    .rec-dot {
-      display: inline-block; width: 7px; height: 7px;
-      background: #d42; border-radius: 50%;
-      margin-right: 6px; vertical-align: middle;
-      animation: blink 1s ease infinite;
-    }
-    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
-
-    /* ── Sequence progress bar ───────────────────────── */
-    #seq-progress {
-      position: fixed; top: 0; left: 0; width: 100%;
-      height: 2px; z-index: 10; pointer-events: none;
-      opacity: 0; transition: opacity 0.4s;
-    }
-    #seq-progress.visible { opacity: 1; }
-    #seq-progress-fill {
-      height: 100%; width: 0%; background: #c8b88a;
-      transition: width 0.15s linear;
-    }
+    #seq-progress{position:fixed;top:0;left:0;width:100%;height:2px;z-index:11;opacity:0;transition:opacity .4s}
+    #seq-progress.visible{opacity:1}
+    #seq-progress-fill{height:100%;width:0%;background:#c8b88a;transition:width .15s linear}
   </style>
 </head>
 <body>
-
 <canvas id="canvas"></canvas>
 
 <div id="loading-screen">
-  <h1>Medieval World Tour</h1>
-  <p class="subtitle">Preparing your journey&hellip;</p>
+  <h1>Medieval Worlds</h1>
+  <p class="subtitle">Summoning the realm&hellip;</p>
   <div class="progress-track"><div class="progress-fill" id="load-fill"></div></div>
   <p id="load-label"></p>
 </div>
 
 <div id="seq-progress"><div id="seq-progress-fill"></div></div>
 
-<div id="controls">
-  <button id="preview-btn">Preview</button>
-  <button id="record-btn">Record Video</button>
-  <span id="status-text"></span>
+<div id="hud">
+  <div id="brand">⚔ MEDIEVAL WORLDS</div>
+  <div id="world-name"></div>
+  <div id="world-sub">AI-generated 3D worlds · World Labs Marble</div>
+</div>
+
+<div id="bar">
+  <div id="pills"></div>
+  <div id="actions">
+    <button id="record-btn">● Record Tour</button>
+    <span id="hint">drag to look around · scroll bar above to switch worlds</span>
+  </div>
 </div>
 
 <script type="importmap">
-{
-  "imports": {
-    "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.178.0/three.module.js",
-    "@sparkjsdev/spark": "https://sparkjs.dev/releases/spark/0.1.10/spark.module.js"
-  }
-}
+{ "imports": {
+  "three": "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.178.0/three.module.js",
+  "@sparkjsdev/spark": "https://sparkjs.dev/releases/spark/0.1.10/spark.module.js"
+}}
 </script>
 
 <script type="module">
 import * as THREE from "three";
 import { SparkRenderer, SplatMesh, SplatLoader } from "@sparkjsdev/spark";
 
-// ═══════════════════════════════════════════════════════════════════
-//  Scene Definitions
-// ═══════════════════════════════════════════════════════════════════
-const SCENES = [
-  {
-    name: "The Town Square",
-    file: "/splats/Medieval Fantasy Village Sunset.spz",
-    duration: 18,
-    camera: { heightY: -3, startAngle: 0, yawSpeed: 0.08, basePitch: 0.0, pitchDrift: 0.04 }
-  },
-  {
-    name: "The Tavern",
-    file: "/splats/Medieval Fantasy Tavern Interior.spz",
-    duration: 18,
-    camera: { heightY: -2, startAngle: Math.PI * 0.25, yawSpeed: 0.06, basePitch: 0.0, pitchDrift: 0.03 }
-  },
-  {
-    name: "The Church",
-    file: "/splats/Medieval Stone Church Interior.spz",
-    duration: 18,
-    camera: { heightY: -2, startAngle: Math.PI * 0.5, yawSpeed: 0.05, basePitch: 0.0, pitchDrift: 0.03 }
-  },
-  {
-    name: "Home",
-    file: "/splats/Medieval Thatched Cottage Interior (1).spz",
-    duration: 18,
-    camera: { heightY: -2, startAngle: Math.PI, yawSpeed: 0.06, basePitch: 0.0, pitchDrift: 0.02 }
-  }
-];
+const HEIGHT_Y = -2;          // camera height inside each world
+const AUTO_YAW = 0.05;        // idle auto-rotate speed (rad/s)
+const REC_SECONDS = 9;        // seconds per world while recording
+const FADE = 1.2, TITLE = 1.3, REC_FPS = 30;
 
-const FADE_DUR   = 1.5;
-const TITLE_DUR  = 1.4;
-const INTRO_DUR  = 3.8;
-const OUTRO_DUR  = 2.0;
-const REC_FPS    = 30;
-
-// ═══════════════════════════════════════════════════════════════════
-//  Three.js + Spark Setup
-// ═══════════════════════════════════════════════════════════════════
+// ── three + spark ──
 const canvas = document.getElementById("canvas");
-const W = () => window.innerWidth;
-const H = () => window.innerHeight;
-
-const mainScene = new THREE.Scene();
+const W = () => innerWidth, H = () => innerHeight;
+const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(90, W() / H(), 0.01, 1000);
-mainScene.add(camera);
+scene.add(camera);
+const gl = new THREE.WebGLRenderer({ canvas, preserveDrawingBuffer: true, antialias: true });
+gl.setSize(W(), H()); gl.setPixelRatio(1);
+const spark = new SparkRenderer({ renderer: gl, view: { sort32: true } });
+scene.add(spark);
 
-const glRenderer = new THREE.WebGLRenderer({
-  canvas,
-  preserveDrawingBuffer: true,
-  antialias: true
-});
-glRenderer.setSize(W(), H());
-glRenderer.setPixelRatio(1);
-
-const spark = new SparkRenderer({ renderer: glRenderer, view: { sort32: true } });
-mainScene.add(spark);
-
-// ═══════════════════════════════════════════════════════════════════
-//  Overlay (orthographic scene rendered on top)
-// ═══════════════════════════════════════════════════════════════════
-const ovCanvas = document.createElement("canvas");
-ovCanvas.width = 1920;
-ovCanvas.height = 1080;
-const ovCtx = ovCanvas.getContext("2d");
-
-const ovTexture = new THREE.CanvasTexture(ovCanvas);
-ovTexture.minFilter = THREE.LinearFilter;
-ovTexture.magFilter = THREE.LinearFilter;
-
-const ovMaterial = new THREE.MeshBasicMaterial({
-  map: ovTexture, transparent: true,
-  depthTest: false, depthWrite: false
-});
-const ovMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), ovMaterial);
-const ovScene = new THREE.Scene();
-ovScene.add(ovMesh);
-const ovCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-
-let lastOvKey = "";
-
-function drawOverlay(opacity, title = "", titleAlpha = 1) {
-  const key = `${opacity.toFixed(3)}_${title}_${titleAlpha.toFixed(3)}`;
-  if (key === lastOvKey) return;
-  lastOvKey = key;
-
-  ovCtx.clearRect(0, 0, 1920, 1080);
-
-  if (opacity > 0.001) {
-    ovCtx.globalAlpha = opacity;
-    ovCtx.fillStyle = "#000";
-    ovCtx.fillRect(0, 0, 1920, 1080);
+// ── title/fade overlay (drawn on a canvas texture so it's captured in recordings) ──
+const ov = document.createElement("canvas"); ov.width = 1920; ov.height = 1080;
+const ovx = ov.getContext("2d");
+const ovTex = new THREE.CanvasTexture(ov); ovTex.minFilter = ovTex.magFilter = THREE.LinearFilter;
+const ovMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2),
+  new THREE.MeshBasicMaterial({ map: ovTex, transparent: true, depthTest: false, depthWrite: false }));
+const ovScene = new THREE.Scene(); ovScene.add(ovMesh);
+const ovCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+let ovKey = "";
+function drawOverlay(black = 0, title = "", titleA = 1) {
+  const k = `${black.toFixed(3)}|${title}|${titleA.toFixed(3)}`;
+  if (k === ovKey) return; ovKey = k;
+  ovx.clearRect(0, 0, 1920, 1080);
+  if (black > 0.001) { ovx.globalAlpha = black; ovx.fillStyle = "#000"; ovx.fillRect(0, 0, 1920, 1080); }
+  if (title && titleA > 0.01) {
+    ovx.globalAlpha = titleA; ovx.shadowColor = "rgba(0,0,0,.7)"; ovx.shadowBlur = 30;
+    ovx.fillStyle = "#c8b88a"; ovx.font = "700 78px 'Cinzel', serif"; ovx.textAlign = "center"; ovx.textBaseline = "middle";
+    ovx.fillText(title, 960, 540); ovx.shadowBlur = 0;
   }
-
-  if (title && titleAlpha > 0.01) {
-    ovCtx.globalAlpha = titleAlpha;
-    ovCtx.shadowColor = "rgba(0,0,0,0.6)";
-    ovCtx.shadowBlur = 30;
-    ovCtx.fillStyle = "#c8b88a";
-    ovCtx.font = "700 78px 'Cinzel', serif";
-    ovCtx.textAlign = "center";
-    ovCtx.textBaseline = "middle";
-    ovCtx.fillText(title, 960, 540);
-    ovCtx.shadowBlur = 0;
-  }
-
-  ovCtx.globalAlpha = 1;
-  ovTexture.needsUpdate = true;
+  ovx.globalAlpha = 1; ovTex.needsUpdate = true;
 }
-
 function renderFrame() {
-  glRenderer.render(mainScene, camera);
-  glRenderer.autoClear = false;
-  glRenderer.clearDepth();
-  glRenderer.render(ovScene, ovCamera);
-  glRenderer.autoClear = true;
+  gl.render(scene, camera);
+  gl.autoClear = false; gl.clearDepth(); gl.render(ovScene, ovCam); gl.autoClear = true;
 }
 
-// ═══════════════════════════════════════════════════════════════════
-//  Splat Loading
-// ═══════════════════════════════════════════════════════════════════
-const loader = new SplatLoader();
-const packs = [];
-let currentMesh = null;
-
-async function preloadAll() {
-  const fill = document.getElementById("load-fill");
-  const label = document.getElementById("load-label");
-
-  for (let i = 0; i < SCENES.length; i++) {
-    label.textContent = `Loading ${SCENES[i].name}  (${i + 1}/${SCENES.length})`;
-    const url = encodeURI(SCENES[i].file);
-
-    const packed = await loader.loadAsync(url, (ev) => {
-      if (ev.total > 0) {
-        const pct = ((i + ev.loaded / ev.total) / SCENES.length) * 100;
-        fill.style.width = `${pct}%`;
-      }
-    });
-    packs.push(packed);
-    fill.style.width = `${((i + 1) / SCENES.length) * 100}%`;
-  }
-
-  document.getElementById("loading-screen").classList.add("hidden");
+// ── camera (origin-orbit panorama; drag to look) ──
+const _qB = new THREE.Quaternion(1, 0, 0, 0), _qY = new THREE.Quaternion(), _qP = new THREE.Quaternion();
+const _aY = new THREE.Vector3(0, 1, 0), _aX = new THREE.Vector3(1, 0, 0);
+let yaw = 0, pitch = 0, dragging = false, lastX = 0, lastY = 0, lastT = performance.now();
+function applyCamera() {
+  camera.position.set(0, HEIGHT_Y, 0);
+  _qY.setFromAxisAngle(_aY, yaw); _qP.setFromAxisAngle(_aX, pitch);
+  camera.quaternion.copy(_qB).multiply(_qY).multiply(_qP);
 }
-
-function showScene(idx) {
-  if (currentMesh) {
-    mainScene.remove(currentMesh);
-    currentMesh.dispose();
-    currentMesh = null;
-  }
-  const mesh = new SplatMesh({ packedSplats: packs[idx] });
-  mesh.quaternion.set(1, 0, 0, 0);
-  mainScene.add(mesh);
-  currentMesh = mesh;
-}
-
-// ═══════════════════════════════════════════════════════════════════
-//  Camera Animation
-// ═══════════════════════════════════════════════════════════════════
-const _qYaw = new THREE.Quaternion();
-const _qPitch = new THREE.Quaternion();
-const _qBase = new THREE.Quaternion(1, 0, 0, 0);
-const _axisY = new THREE.Vector3(0, 1, 0);
-const _axisX = new THREE.Vector3(1, 0, 0);
-
-function positionCamera(cfg, t) {
-  const c = cfg.camera;
-  camera.position.set(0, c.heightY || 2, 0);
-  const yaw = c.startAngle + t * c.yawSpeed;
-  const pitch = c.basePitch + Math.sin(t * 0.35) * c.pitchDrift;
-  _qYaw.setFromAxisAngle(_axisY, yaw);
-  _qPitch.setFromAxisAngle(_axisX, pitch);
-  camera.quaternion.copy(_qBase).multiply(_qYaw).multiply(_qPitch);
-}
-
-// ═══════════════════════════════════════════════════════════════════
-//  Animation Helpers
-// ═══════════════════════════════════════════════════════════════════
-function easeInOut(t) {
-  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-}
-
-function phase(durSec, tick) {
-  return new Promise(resolve => {
-    const t0 = performance.now();
-    (function loop() {
-      const elapsed = (performance.now() - t0) / 1000;
-      const t = Math.min(elapsed / durSec, 1);
-      tick(t, elapsed);
-      if (t < 1) requestAnimationFrame(loop); else resolve();
-    })();
-  });
-}
-
-// ═══════════════════════════════════════════════════════════════════
-//  Sequence Runner
-// ═══════════════════════════════════════════════════════════════════
-let running = false;
-
-function totalDuration() {
-  return INTRO_DUR + SCENES.reduce((s, sc) => s + sc.duration, 0) + OUTRO_DUR;
-}
-
-function setSeqProgress(pct) {
-  document.getElementById("seq-progress-fill").style.width = `${pct}%`;
-}
-
-async function runSequence() {
-  if (running) return;
-  running = true;
-  const bar = document.getElementById("seq-progress");
-  bar.classList.add("visible");
-
-  let cumulative = 0;
-  const total = totalDuration();
-
-  // ── Intro card ──
-  await phase(INTRO_DUR, (t) => {
-    const titleA = t < 0.15 ? t / 0.15 : t > 0.82 ? (1 - t) / 0.18 : 1;
-    drawOverlay(1, "Medieval World Tour", Math.max(0, titleA));
-    renderFrame();
-    cumulative = t * INTRO_DUR;
-    setSeqProgress((cumulative / total) * 100);
-  });
-  cumulative = INTRO_DUR;
-
-  // ── Scenes ──
-  for (let i = 0; i < SCENES.length; i++) {
-    const sc = SCENES[i];
-    const mainDur = sc.duration - TITLE_DUR - FADE_DUR * 2;
-    showScene(i);
-
-    const sceneStart = cumulative;
-
-    // Title on black
-    await phase(TITLE_DUR, (t) => {
-      const a = t < 0.15 ? t / 0.15 : 1;
-      drawOverlay(1, sc.name, a);
-      positionCamera(sc, 0);
-      renderFrame();
-      setSeqProgress(((sceneStart + t * TITLE_DUR) / total) * 100);
-    });
-
-    // Fade in
-    await phase(FADE_DUR, (t, el) => {
-      const e = easeInOut(t);
-      drawOverlay(1 - e, sc.name, 1 - e);
-      positionCamera(sc, el);
-      renderFrame();
-      setSeqProgress(((sceneStart + TITLE_DUR + el) / total) * 100);
-    });
-
-    // Main animation
-    await phase(mainDur, (t, el) => {
-      drawOverlay(0);
-      positionCamera(sc, FADE_DUR + el);
-      renderFrame();
-      setSeqProgress(((sceneStart + TITLE_DUR + FADE_DUR + el) / total) * 100);
-    });
-
-    // Fade out
-    await phase(FADE_DUR, (t, el) => {
-      drawOverlay(easeInOut(t));
-      positionCamera(sc, FADE_DUR + mainDur + el);
-      renderFrame();
-      setSeqProgress(((sceneStart + TITLE_DUR + FADE_DUR + mainDur + el) / total) * 100);
-    });
-
-    cumulative = sceneStart + sc.duration;
-  }
-
-  // ── Outro ──
-  await phase(OUTRO_DUR, (t) => {
-    drawOverlay(1);
-    renderFrame();
-    setSeqProgress(((cumulative + t * OUTRO_DUR) / total) * 100);
-  });
-
-  bar.classList.remove("visible");
-  running = false;
-}
-
-// ═══════════════════════════════════════════════════════════════════
-//  Record / Preview
-// ═══════════════════════════════════════════════════════════════════
-async function record() {
-  const recBtn  = document.getElementById("record-btn");
-  const prevBtn = document.getElementById("preview-btn");
-  const status  = document.getElementById("status-text");
-  recBtn.disabled = prevBtn.disabled = true;
-  recBtn.innerHTML = '<span class="rec-dot"></span>Recording';
-  status.textContent = "";
-
-  const stream = canvas.captureStream(REC_FPS);
-  const chunks = [];
-  const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-    ? "video/webm;codecs=vp9" : "video/webm";
-
-  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10_000_000 });
-  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-
-  const done = new Promise(resolve => {
-    rec.onstop = () => {
-      const blob = new Blob(chunks, { type: mime });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "medieval_world_tour.webm";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      resolve();
-    };
-  });
-
-  rec.start(500);
-  await runSequence();
-  rec.stop();
-  await done;
-
-  recBtn.innerHTML = "Record Video";
-  recBtn.disabled = prevBtn.disabled = false;
-  status.textContent = "Video saved!";
-}
-
-async function preview() {
-  const recBtn  = document.getElementById("record-btn");
-  const prevBtn = document.getElementById("preview-btn");
-  recBtn.disabled = prevBtn.disabled = true;
-  prevBtn.textContent = "Playing\u2026";
-
-  await runSequence();
-
-  prevBtn.textContent = "Preview";
-  recBtn.disabled = prevBtn.disabled = false;
-  document.getElementById("status-text").textContent = "Preview complete";
-}
-
-// ═══════════════════════════════════════════════════════════════════
-//  Idle Loop (first scene orbiting while waiting)
-// ═══════════════════════════════════════════════════════════════════
-function startIdle() {
-  showScene(0);
-  (function loop() {
-    if (!running) {
-      drawOverlay(0);
-      positionCamera(SCENES[0], performance.now() / 1000);
-      renderFrame();
-    }
-    requestAnimationFrame(loop);
-  })();
-}
-
-// ═══════════════════════════════════════════════════════════════════
-//  Resize
-// ═══════════════════════════════════════════════════════════════════
-window.addEventListener("resize", () => {
-  camera.aspect = W() / H();
-  camera.updateProjectionMatrix();
-  glRenderer.setSize(W(), H());
+canvas.addEventListener("pointerdown", (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.classList.add("grabbing"); });
+addEventListener("pointerup", () => { dragging = false; canvas.classList.remove("grabbing"); });
+addEventListener("pointermove", (e) => {
+  if (!dragging) return;
+  yaw -= (e.clientX - lastX) * 0.005; pitch -= (e.clientY - lastY) * 0.005;
+  pitch = Math.max(-1.2, Math.min(1.2, pitch));
+  lastX = e.clientX; lastY = e.clientY;
 });
+addEventListener("resize", () => { camera.aspect = W() / H(); camera.updateProjectionMatrix(); gl.setSize(W(), H()); });
 
-// ═══════════════════════════════════════════════════════════════════
-//  Init
-// ═══════════════════════════════════════════════════════════════════
+// ── worlds ──
+const loader = new SplatLoader();
+let WORLDS = [], cache = {}, current = -1, mesh = null, recording = false;
+
+async function getMesh(i) {
+  if (cache[i]) return cache[i];
+  const label = document.getElementById("load-label");
+  const packed = await loader.loadAsync(WORLDS[i].file, (ev) => {
+    if (ev.total > 0 && !recording) label.textContent = `Loading ${WORLDS[i].name} — ${Math.round(ev.loaded / ev.total * 100)}%`;
+  });
+  const m = new SplatMesh({ packedSplats: packed });
+  m.quaternion.set(1, 0, 0, 0);
+  cache[i] = m; return m;
+}
+async function showWorld(i, keepView = false) {
+  if (i === current) return;
+  document.querySelectorAll(".pill").forEach((p, j) => p.classList.toggle("active", j === i));
+  const nameEl = document.getElementById("world-name");
+  nameEl.textContent = WORLDS[i].name;
+  const m = await getMesh(i);
+  if (mesh) scene.remove(mesh);
+  scene.add(m); mesh = m; current = i;
+  if (!keepView) { yaw = 0; pitch = 0; }
+  document.getElementById("load-label").textContent = "";
+}
+
+// ── render loop ──
+function loop() {
+  const now = performance.now(), dt = (now - lastT) / 1000; lastT = now;
+  if (!recording) {
+    if (!dragging) yaw += AUTO_YAW * dt;
+    applyCamera(); drawOverlay(0); renderFrame();
+  }
+  requestAnimationFrame(loop);
+}
+
+// ── record a tour through every world ──
+function phase(sec, tick) {
+  return new Promise((res) => { const t0 = performance.now();
+    (function f() { const el = (performance.now() - t0) / 1000, t = Math.min(el / sec, 1); tick(t, el); t < 1 ? requestAnimationFrame(f) : res(); })(); });
+}
+const ease = (t) => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+async function recordTour() {
+  if (recording) return; recording = true;
+  const btn = document.getElementById("record-btn"); btn.disabled = true; btn.innerHTML = '<span class="rec-dot"></span>Recording';
+  const bar = document.getElementById("seq-progress"); bar.classList.add("visible");
+  const stream = canvas.captureStream(REC_FPS), chunks = [];
+  const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12e6 });
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const done = new Promise((r) => rec.onstop = () => {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(chunks, { type: mime }));
+    a.download = "medieval_worlds_tour.webm"; a.click(); r();
+  });
+  rec.start(500);
+  const total = WORLDS.length;
+  for (let i = 0; i < total; i++) {
+    const m = await getMesh(i);
+    if (mesh) scene.remove(mesh); scene.add(m); mesh = m; current = i; yaw = 0; pitch = 0;
+    document.querySelectorAll(".pill").forEach((p, j) => p.classList.toggle("active", j === i));
+    document.getElementById("world-name").textContent = WORLDS[i].name;
+    await phase(TITLE, (t) => { applyCamera(); drawOverlay(1, WORLDS[i].name, Math.min(1, t / .2)); renderFrame(); });
+    await phase(FADE, (t, el) => { yaw = el * AUTO_YAW * 3; applyCamera(); drawOverlay(1 - ease(t), WORLDS[i].name, 1 - ease(t)); renderFrame(); });
+    await phase(REC_SECONDS, (t, el) => { yaw = (FADE * 3 + el) * AUTO_YAW * 1.6; applyCamera(); drawOverlay(0); renderFrame();
+      document.getElementById("seq-progress-fill").style.width = `${((i + t) / total) * 100}%`; });
+    await phase(FADE, (t, el) => { yaw = (FADE * 3 + REC_SECONDS + el) * AUTO_YAW * 1.6; applyCamera(); drawOverlay(ease(t)); renderFrame(); });
+  }
+  rec.stop(); await done;
+  bar.classList.remove("visible"); btn.disabled = false; btn.innerHTML = "● Record Tour"; recording = false;
+}
+
+// ── init ──
 (async function init() {
   try {
     await document.fonts.ready;
-
-    drawOverlay(1);
-    renderFrame();
-
-    await preloadAll();
-    startIdle();
-
-    document.getElementById("record-btn").addEventListener("click", record);
-    document.getElementById("preview-btn").addEventListener("click", preview);
+    drawOverlay(1); renderFrame();
+    WORLDS = await (await fetch("/api/worlds")).json();
+    if (!WORLDS.length) throw new Error("No .spz worlds found in spz-files/");
+    const pills = document.getElementById("pills");
+    WORLDS.forEach((w, i) => {
+      const b = document.createElement("button"); b.className = "pill"; b.textContent = w.name;
+      b.onclick = () => { if (!recording) showWorld(i); };
+      pills.appendChild(b);
+    });
+    document.getElementById("load-label").textContent = `Loading ${WORLDS[0].name}…`;
+    await showWorld(0);
+    document.getElementById("loading-screen").classList.add("hidden");
+    loop();
+    document.getElementById("record-btn").addEventListener("click", recordTour);
   } catch (err) {
     console.error("Init failed:", err);
-    document.getElementById("load-label").textContent = `Error: ${err.message}`;
-    document.getElementById("load-label").style.color = "#c44";
+    const l = document.getElementById("load-label"); l.textContent = `Error: ${err.message}`; l.style.color = "#c44";
   }
 })();
 </script>

@@ -8,7 +8,9 @@
 ![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=node.js&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-> **Demo:** a recorded fly-through is the best way to see this — video coming to the repo + [my portfolio](https://asharma353.github.io). Each scene below was generated from a single text prompt.
+![Medieval Worlds — browser gallery tour](docs/demo.gif)
+
+> Three of the generated worlds, each created from a single text prompt and rendered in the browser gallery. Drag to look around any world; **Record Tour** exports the full fly-through.
 
 ---
 
@@ -17,7 +19,7 @@
 A complete **text → 3D world → video** pipeline:
 
 1. **Generate** — Python scripts send rich text prompts to the Marble API, which returns photorealistic 3D scenes as `.spz` (compressed Gaussian splats). Five medieval worlds are generated in parallel: a **village square**, a **farm**, a **tavern interior**, a **cottage at night**, and a **market street**.
-2. **Explore** — a web viewer (Three.js + [Spark](https://github.com/sparkjsdev/spark)) loads the splats and flies an orbiting, drifting camera through each scene with title cards.
+2. **Explore** — an interactive web gallery (Three.js + [Spark](https://github.com/sparkjsdev/spark)) **auto-discovers every generated splat** and lets you switch between worlds and drag to look around each one.
 3. **Record** — one click captures the canvas via the `MediaRecorder` API and exports a `.webm` cinematic tour.
 4. **(Optional) Play** — `ClickToSwitchWorld.cs` is a reusable Unity component for dropping the same worlds into a game and teleporting between them.
 
@@ -28,7 +30,7 @@ A complete **text → 3D world → video** pipeline:
 - Polls each operation (`GET /marble/v1/operations/{id}`) until `done`.
 - Streams the full-res `.spz` for each finished world to disk.
 
-**Rendering (`video-app/`)** — a tiny Express server (`server.js`) serves the viewer and the splat files; `index.html` uses Three.js + Spark for GPU-accelerated Gaussian-splat rendering, animates a camera path, and records the result.
+**Rendering (`video-app/`)** — a tiny Express server (`server.js`) exposes `GET /api/worlds` (it scans `spz-files/`, so any `.spz` you add shows up automatically) and serves the splats; `index.html` uses Three.js + Spark for GPU-accelerated rendering with a **world selector**, a **drag-to-look** camera, and a one-click **Record Tour** that exports a `.webm`.
 
 **Game integration (`ClickToSwitchWorld.cs`)** — a Unity `MonoBehaviour` that toggles world GameObjects and teleports the player to per-world spawn points. (Reusable component; bring your own scene.)
 
