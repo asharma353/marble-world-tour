@@ -1,0 +1,20 @@
+# Generated Gaussian-splat assets — large (~30 MB each) + regenerable via Marble
+*.spz
+spz-files/*
+!spz-files/.gitkeep
+
+# Third-party (World Labs starter kit — not part of this project)
+worldlabs-api-examples/
+
+# Node
+node_modules/
+
+# Secrets / env
+.env
+.env.local
+
+# Tooling / OS
+.claude/
+.code-review-graph/
+.DS_Store
+Thumbs.db
